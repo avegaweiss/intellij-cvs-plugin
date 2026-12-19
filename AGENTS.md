@@ -148,6 +148,6 @@ smartcvs-src/messages/SmartCvsSrcBundle_zh.properties
 
 ## 8. 发版路由
 
-- 发版 / 在线更新 → `python3 scripts/release.py prepare|publish --receipt <仓外任务目录/prepare.json>` → [docs/release.md](docs/release.md)。版本提交与更新 XML 提交分开；先确认 Release ZIP 可下载，再公开新 XML。提交与推送按总仓根 `AGENTS.md`；发版仍须用户明确授权。
+- 发版 / 在线更新 → `python3 scripts/release.py prepare|publish --receipt <仓外任务目录/prepare.json>` → [docs/release.md](docs/release.md)（英文）/[docs/release_zh.md](docs/release_zh.md)（中文）。版本提交与更新 XML 提交分开；先确认 Release ZIP 可下载，再公开新 XML。提交与推送按总仓根 `AGENTS.md`；发版仍须用户明确授权。
 
-- 签名初始化 / 轮换 → `python3 -B scripts/setup_signing.py`（初始化须授权，已有材料拒绝覆盖）；Marketplace 后续发布 → `python3 -B scripts/release.py marketplace --first-upload-completed --receipt <仓外回执>` → [docs/release.md](docs/release.md)「262.0.2：签名与 Marketplace」。首次网页上传由用户执行；上传另行授权。
+- 签名初始化 / 轮换 → `python3 -B scripts/setup_signing.py`（初始化须授权，已有材料拒绝覆盖）；Marketplace 后续发布 → `python3 -B scripts/release.py marketplace --first-upload-completed --receipt <仓外回执>` → [docs/release.md](docs/release.md)（英文）/[docs/release_zh.md](docs/release_zh.md)（中文）「262.0.2：签名与 Marketplace」。首次网页上传由用户执行；上传另行授权。

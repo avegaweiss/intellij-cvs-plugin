@@ -30,7 +30,7 @@ cd /path/to/intellij-cvs-plugin
 
 | Theme | Approach |
 | --- | --- |
-| Missing CP (`vcs.impl`, microba) | `bundledModule("intellij.platform.vcs.impl"…)` + `bundledLibrary(microba)` |
+| Missing CP (`vcs.impl`, `vcs.impl.shared`, microba) | `bundledModule("intellij.platform.vcs.impl"…)` + `bundledModule("intellij.platform.vcs.impl.shared")` + `bundledLibrary(microba)` |
 | `FileLabel` / `EditorAdapter` removed | Local shims under `com.intellij.util.ui.*` |
 | `FileSystemTreeFactory` removed | `new FileSystemTreeImpl(...)` |
 | `VcsVirtualFile` ctor | `VcsVirtualFile(FilePath, VcsFileRevision)` |

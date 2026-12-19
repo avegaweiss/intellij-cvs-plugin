@@ -10,6 +10,7 @@ import com.intellij.cvsSupport2.cvshandlers.CvsHandler;
 import com.intellij.cvsSupport2.cvshandlers.FileSetToBeUpdated;
 import com.intellij.cvsSupport2.cvsoperations.common.LoginPerformer;
 import com.intellij.cvsSupport2.ui.CvsTabbedWindow;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.Presentation;
@@ -39,6 +40,11 @@ public class BrowseCvsRepositoryAction extends AbstractAction implements DumbAwa
     final Presentation presentation = e.getPresentation();
     final boolean projectExists = e.getData(CommonDataKeys.PROJECT) != null;
     presentation.setEnabledAndVisible(projectExists);
+  }
+
+  @Override
+  public @NotNull ActionUpdateThread getActionUpdateThread() {
+    return ActionUpdateThread.BGT;
   }
 
   @Override

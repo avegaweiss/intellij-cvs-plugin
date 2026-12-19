@@ -14,12 +14,13 @@ import com.intellij.cvsSupport2.cvsExecution.DefaultCvsOperationExecutorCallback
 import com.intellij.cvsSupport2.cvshandlers.CommandCvsHandler;
 import com.intellij.cvsSupport2.cvsoperations.cvsLog.LocalPathIndifferentLogOperation;
 import com.intellij.cvsSupport2.cvsoperations.cvsTagOrBranch.ui.TagsPanel;
-import com.intellij.cvsSupport2.util.CvsVfsUtil;
 import com.intellij.openapi.actionSystem.AnAction;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vcs.FilePath;
 import com.intellij.openapi.vcs.annotate.ShowAllAffectedGenericAction;
 import com.intellij.openapi.vcs.history.*;
+import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.util.TreeItem;
 import com.intellij.util.ui.AbstractTableCellEditor;
@@ -205,17 +206,20 @@ public class CvsHistoryProvider implements VcsHistoryProvider {
 
   @Override
   public void reportAppendableHistory(FilePath path, VcsAppendableHistorySessionPartner partner) {
-    final VcsHistorySession session;
+    final VcsAbstractHistorySession session = new MyHistorySession(Collections.emptyList(), path);
+    partner.reportCreatedEmptySession(session);
+    final List<VcsFileRevision> revisions;
     if (path instanceof CvsFilePath) {
       final CvsRepositoryLocation location = ((CvsFilePath)path).getRepositoryLocation();
-      final List<VcsFileRevision> fileRevisionList = createRevisions(location.getEnvironment(), path.getIOFile());
-      if (fileRevisionList == null) return;
-      session = new MyHistorySession(fileRevisionList, path);
+      revisions = createRevisions(location.getEnvironment(), path.getIOFile());
     }
     else {
-      session = createSessionFor(path);
+      revisions = createRevisions(path);
     }
-    partner.reportCreatedEmptySession((VcsAbstractHistorySession)session);
+    if (revisions == null) return;
+    for (VcsFileRevision revision : revisions) {
+      partner.acceptRevision(revision);
+    }
   }
 
   private static VcsRevisionNumber getCurrentRevision(FilePath filePath) {
@@ -231,10 +235,16 @@ public class CvsHistoryProvider implements VcsHistoryProvider {
   @Nullable
   public List<VcsFileRevision> createRevisions(final FilePath filePath) {
     final File file = filePath.getIOFile();
-    final VirtualFile root = CvsVfsUtil.refreshAndFindFileByIoFile(file.getParentFile());
+    final File parent = file.getParentFile();
+    VirtualFile parentVf = filePath.getVirtualFileParent();
+    if (parentVf == null && parent != null) {
+      parentVf = LocalFileSystem.getInstance().findFileByIoFile(parent);
+    }
     // check if we have a history pane open for a file in a package which has just been deleted
-    if (root == null) return null;
-    final CvsConnectionSettings env = CvsEntriesManager.getInstance().getCvsConnectionSettingsFor(filePath.getVirtualFileParent());
+    if (parentVf == null && (parent == null || !parent.isDirectory())) return null;
+    final CvsConnectionSettings env = parentVf != null
+      ? CvsEntriesManager.getInstance().getCvsConnectionSettingsFor(parentVf)
+      : CvsEntriesManager.getInstance().getCvsConnectionSettingsFor(parent != null ? parent : file);
     final File lightweightFileForFile = CvsUtil.getCvsLightweightFileForFile(file);
     return createRevisions(env, lightweightFileForFile);
   }
@@ -242,7 +252,8 @@ public class CvsHistoryProvider implements VcsHistoryProvider {
   private List<VcsFileRevision> createRevisions(final CvsEnvironment connectionSettings, final File lightweightFileForFile) {
     final LocalPathIndifferentLogOperation logOperation = new LocalPathIndifferentLogOperation(connectionSettings);
     logOperation.addFile(lightweightFileForFile);
-    final CvsOperationExecutor executor = new CvsOperationExecutor(myProject);
+    final CvsOperationExecutor executor = new CvsOperationExecutor(true, myProject, ModalityState.NON_MODAL);
+    executor.setIsQuietOperation(true);
     final ArrayList<VcsFileRevision> result = new ArrayList<>();
     executor.performActionSync(new CommandCvsHandler(CvsBundle.message("operation.name.load.file.content"), logOperation),
                                new DefaultCvsOperationExecutorCallback() {
@@ -251,6 +262,7 @@ public class CvsHistoryProvider implements VcsHistoryProvider {
                                    final LogInformation firstLogInformation = logOperation.getFirstLogInformation();
                                    if (firstLogInformation != null) {
                                      final List<Revision> revisionList = firstLogInformation.getRevisionList();
+                                     result.ensureCapacity(revisionList.size());
                                      for (Revision revision : revisionList) {
                                        result.add(new CvsFileRevisionImpl(revision, lightweightFileForFile,
                                                                           firstLogInformation, connectionSettings, myProject));

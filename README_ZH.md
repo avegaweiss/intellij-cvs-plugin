@@ -106,6 +106,7 @@ IDEA 2023.2.8 自带 JBR 17.0.12。展开很大的 Changes 树可能触发 [JBR-
 
 | 版本 | 日期 | 变更 |
 | --- | --- | --- |
+| `262.0.13` | 2026-12-19 | 文件历史在解析 CVS log 时逐批显示版本；日志查询改为静默、非模态运行，不再阻塞 VFS 刷新；缓存版本/分支元数据并按版本索引符号名；CVS action 声明后台更新线程，修复新版 IntelliJ 上的 EDT 报错。CVS 仓库的“Browse Changes”现在打开插件自有表格，列头可见并可拖动调整宽度，不再使用没有列的平台提交树。用户已本地构建并试用，尚未发布。 |
 | `262.0.12` | 2026-12-07 | 降低大仓更新与空目录修剪开销：普通更新未触发分批时复用首遍估算扫描、不再全树扫第二遍；`LocalFiles` 名单改用 `LinkedHashSet`，消除大平铺目录扫描的平方级耗时；空目录修剪在子目录已不能删除时跳过读取本目录 `CVS/Entries`；传输进度文案未变化时跳过重复刷新。 |
 | `262.0.11` | 2026-12-03 | 支持 IntelliJ IDEA 2026.3（安装范围 `232`–`263.*`）。修复冲突文件无法合并：点 Resolve 现在能打开合并对话框。插件描述与更新说明只用英文；内置 CVS 客户端库的提示跟随 IDE 界面语言。 |
 | `262.0.10` | 2026-12-03 | 修复 IDEA 2026.2 上更新时抛出 `IllegalArgumentException`（“Fraction is expected to be `null` or a value in [0.0; 1.0]”）：同一文件被扫描两次时在更新进度里被算了两次，进度超过 1.0。现在重复文件只算一次，上报的进度限制在 [0, 1] 内（[#2](https://github.com/jieyuexing/intellij-cvs-plugin/issues/2)）。 |
@@ -145,7 +146,7 @@ JetBrains 在 2019.2 把 CVS 移出 IntelliJ IDEA 主仓库，2020-11 [宣布弃
 - [x] 在 IDEA 2023.2.8 与 2026.2 上完成安装与根目录发现冒烟验证
 - [x] 中文界面资源随 IDE 语言切换
 - [x] GitHub 更新渠道与签名发行
-- [x] 已在 JetBrains Marketplace 上架（`262.0.6` 起审核通过，见 [docs/release.md](docs/release.md)）
+- [x] 已在 JetBrains Marketplace 上架（`262.0.6` 起审核通过，见 [docs/release_zh.md](docs/release_zh.md)；英文：[docs/release.md](docs/release.md)）
 - [ ] 2023.2.8 与 2026.2 上的大目录回滚冒烟（分批恢复、可见的取消、部分取消后的恢复、不残留 `.#file.revision`）
 - [ ] Rust 第 0 阶段：Java 基线 profiling 与是否推进的决定（[路线图](docs/rust-performance-roadmap.md)；仅规划）
 
@@ -162,7 +163,7 @@ python3 scripts/check_rust_roadmap.py
 
 Gradle 的 `test` 任务已关闭。测试是 `testSource/com/intellij/cvsSupport2/` 下的 `*_test.py` 脚本：每个脚本针对生产源码编译一个小的 Java 测试程序并运行，例如 `python3 testSource/com/intellij/cvsSupport2/progress_overshoot_test.py`。多数只需要 `JAVA_HOME`；IDE 不在 macOS 默认位置时，把 `CVS_IDEA_LIB` 设为 IDE 的 `lib` 目录。[.github/workflows/windows-tests.yml](.github/workflows/windows-tests.yml) 在 Windows 上运行这些脚本，其中可以看到哪些脚本要以 IDE 路径为参数、哪个需要 `cvs` 可执行文件。
 
-发版通过 `scripts/release.py prepare|publish` 完成；签名、GitHub 更新渠道和 Marketplace 上传见 [docs/release.md](docs/release.md)。平台说明：[docs/platform-2026.2-notes.md](docs/platform-2026.2-notes.md) · 任务边界：[docs/task-mechanism.md](docs/task-mechanism.md)。
+发版通过 `scripts/release.py prepare|publish` 完成；签名、GitHub 更新渠道和 Marketplace 上传见 [docs/release_zh.md](docs/release_zh.md)（英文：[docs/release.md](docs/release.md)）。平台说明：[docs/platform-2026.2-notes.md](docs/platform-2026.2-notes.md) · 任务边界：[docs/task-mechanism.md](docs/task-mechanism.md)。
 
 | 路径 | 作用 |
 | --- | --- |

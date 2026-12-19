@@ -9,6 +9,8 @@ import com.intellij.icons.AllIcons;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.actionSystem.ActionGroup;
 import com.intellij.openapi.actionSystem.ActionManager;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
+
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.application.ApplicationManager;
@@ -177,6 +179,11 @@ public class CvsTabbedWindow implements Disposable {
     public void actionPerformed(@NotNull AnActionEvent e) {
       new ConfigureCvsGlobalSettingsDialog(e.getProject()).show();
     }
+
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
+    }
   }
 
   private class ReconfigureCvsRootAction extends AnAction {
@@ -195,5 +202,11 @@ public class CvsTabbedWindow implements Disposable {
       Object data = e.getData(ErrorTreeView.CURRENT_EXCEPTION_DATA_KEY);
       CvsConfigurationsListEditor.reconfigureCvsRoot(((CvsException)Objects.requireNonNull(data)).getCvsRoot(), myProject);
     }
+
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
+    }
   }
+
 }

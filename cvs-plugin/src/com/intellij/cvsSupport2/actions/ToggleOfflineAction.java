@@ -21,6 +21,7 @@ import com.intellij.cvsSupport2.actions.cvsContext.CvsContext;
 import com.intellij.cvsSupport2.actions.cvsContext.CvsContextWrapper;
 import com.intellij.cvsSupport2.application.CvsEntriesManager;
 import com.intellij.cvsSupport2.connections.CvsConnectionSettings;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.ToggleAction;
 import com.intellij.openapi.project.DumbAware;
@@ -73,5 +74,10 @@ public class ToggleOfflineAction extends ToggleAction implements DumbAware {
     CvsContext cvsContext = CvsContextWrapper.createInstance(e);
     final VirtualFile[] files = cvsContext.getSelectedFiles();
     e.getPresentation().setVisible(files != null && files.length > 0 && cvsContext.cvsIsActive());
+  }
+
+  @Override
+  public @NotNull ActionUpdateThread getActionUpdateThread() {
+    return ActionUpdateThread.BGT;
   }
 }

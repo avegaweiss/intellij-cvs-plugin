@@ -106,6 +106,7 @@ If OpenCVS works well for your project, starring the [GitHub repository](https:/
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| `262.0.13` | 2026-12-19 | File history now shows revisions incrementally while the CVS log is parsed, avoids blocking VFS refreshes by running the log query quietly/non-modally, caches revision metadata and indexes symbolic names, and declares background update threads for CVS actions to fix newer-IntelliJ EDT errors. CVS repository “Browse Changes” now opens a plugin-owned table with resizable column headers instead of the platform commit tree (which has no columns). Locally built and smoke-tested by the user; not released yet. |
 | `262.0.12` | 2026-12-07 | Reduce overhead during large-repository updates and empty-directory pruning: reuse the initial upload-estimation scan when a plain update stays below the batching threshold, switch `LocalFiles` tracking from `ArrayList` to `LinkedHashSet` to avoid quadratic scans in large flat directories, skip reading `CVS/Entries` for directories with non-prunable subdirectories, and skip unchanged transfer-progress text refreshes. |
 | `262.0.11` | 2026-12-03 | Support IntelliJ IDEA 2026.3 (install range `232`–`263.*`). Fix conflicted files offering no way to merge: Resolve now opens the merge dialog. The plugin description and change notes are English only; messages from the bundled CVS client library follow the IDE language. |
 | `262.0.10` | 2026-12-03 | Fix an `IllegalArgumentException` ("Fraction is expected to be `null` or a value in [0.0; 1.0]") during update on IDEA 2026.2: a file scanned twice was counted twice in the update progress, pushing it above 1.0. Duplicates are now counted once and the reported progress is kept within [0, 1] ([#2](https://github.com/jieyuexing/intellij-cvs-plugin/issues/2)). |
@@ -145,7 +146,7 @@ JetBrains moved CVS out of the main IntelliJ IDEA tree in 2019.2, [deprecated it
 - [x] Install and root-discovery smoke on IDEA 2023.2.8 and 2026.2
 - [x] Chinese UI bundles switched by IDE language
 - [x] GitHub update channel and signed releases
-- [x] Listed on JetBrains Marketplace (approved since `262.0.6`, see [docs/release.md](docs/release.md), in Chinese)
+- [x] Listed on JetBrains Marketplace (approved since `262.0.6`, see [docs/release.md](docs/release.md); Chinese: [docs/release_zh.md](docs/release_zh.md))
 - [ ] Large-directory rollback smoke on 2023.2.8 and 2026.2 (batched restore, visible Cancel, partial-cancel recovery, no `.#file.revision` leftovers)
 - [ ] Rust Phase 0: Java baseline profiling and go/no-go decision ([roadmap](docs/rust-performance-roadmap.md), in Chinese; planning only)
 
@@ -162,7 +163,7 @@ python3 scripts/check_rust_roadmap.py
 
 The Gradle `test` task is disabled. Tests are the `*_test.py` scripts under `testSource/com/intellij/cvsSupport2/`: each one compiles a small Java harness against the production sources and runs it, for example `python3 testSource/com/intellij/cvsSupport2/progress_overshoot_test.py`. Most need only `JAVA_HOME`; set `CVS_IDEA_LIB` to the IDE's `lib` directory when the IDE is not at the default macOS location. [.github/workflows/windows-tests.yml](.github/workflows/windows-tests.yml) runs them on Windows and shows which scripts take the IDE path as an argument or need a `cvs` binary.
 
-Releases go through `scripts/release.py prepare|publish`; signing, the GitHub update channel and Marketplace uploads are described in [docs/release.md](docs/release.md) (in Chinese). Platform notes: [docs/platform-2026.2-notes.md](docs/platform-2026.2-notes.md) · task boundaries: [docs/task-mechanism.md](docs/task-mechanism.md) (in Chinese).
+Releases go through `scripts/release.py prepare|publish`; signing, the GitHub update channel and Marketplace uploads are described in [docs/release.md](docs/release.md) (Chinese: [docs/release_zh.md](docs/release_zh.md)). Platform notes: [docs/platform-2026.2-notes.md](docs/platform-2026.2-notes.md) · task boundaries: [docs/task-mechanism.md](docs/task-mechanism.md) (in Chinese).
 
 | Path | Role |
 | --- | --- |

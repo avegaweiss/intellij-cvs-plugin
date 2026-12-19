@@ -18,6 +18,7 @@ package com.intellij.cvsSupport2.ui;
 import com.intellij.CvsBundle;
 import com.intellij.icons.AllIcons;
 import com.intellij.ide.actions.ContextHelpAction;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.ui.content.Content;
@@ -94,6 +95,11 @@ public class CvsTabbedWindowComponent extends JPanel implements DataProvider, Cv
       myContentManager.removeContent(myContent, true);
 
       deactivated();
+    }
+  
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
     }
   }
 

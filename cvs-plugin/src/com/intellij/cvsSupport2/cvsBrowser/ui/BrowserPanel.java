@@ -19,16 +19,21 @@ import com.intellij.cvsSupport2.cvshandlers.CommandCvsHandler;
 import com.intellij.cvsSupport2.cvshandlers.CvsHandler;
 import com.intellij.cvsSupport2.ui.CvsTabbedWindow;
 import com.intellij.icons.AllIcons;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vcs.AbstractVcsHelper;
+import com.intellij.openapi.vcs.CommittedChangesProvider;
 import com.intellij.openapi.vcs.VcsBundle;
 import com.intellij.openapi.vcs.VcsConfiguration;
 import com.intellij.openapi.vcs.VcsException;
 import com.intellij.openapi.vcs.annotate.FileAnnotation;
+import com.intellij.openapi.vcs.changes.committed.CommittedChangesFilterDialog;
 import com.intellij.openapi.vcs.history.VcsHistoryProvider;
+import com.intellij.openapi.vcs.versionBrowser.ChangeBrowserSettings;
+import com.intellij.openapi.vcs.versionBrowser.ChangesBrowserSettingsEditor;
 import com.intellij.openapi.vcs.vfs.VcsVirtualFile;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.pom.Navigatable;
@@ -102,6 +107,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
       final Navigatable[] navigatableArray = e.getData(CommonDataKeys.NAVIGATABLE_ARRAY);
       e.getPresentation().setEnabled(navigatableArray != null && navigatableArray.length > 0);
     }
+  
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
+    }
   }
 
   private class MyCheckoutAction extends AnAction implements DumbAware {
@@ -144,6 +154,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
       new CheckoutAction(new CvsElement[]{selectedElement}, myCheckoutHelper.getCheckoutLocation(), false).
           actionPerformed(context, checkoutHandler);
     }
+  
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
+    }
   }
 
   private class MyHistoryAction extends AnAction implements DumbAware {
@@ -173,6 +188,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
       final CvsRepositoryLocation location = new CvsRepositoryLocation(null, myCvsRootConfiguration, moduleName);
       CvsFilePath filePath = new CvsFilePath(virtualFile.getPath(), virtualFile.isDirectory(), location);
       AbstractVcsHelper.getInstance(myProject).showFileHistory(historyProvider, filePath, vcs);
+    }
+  
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
     }
   }
 
@@ -207,6 +227,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
         AbstractVcsHelper.getInstance(myProject).showError(e1, CvsBundle.message("operation.name.annotate"));
       }
     }
+  
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
+    }
   }
 
   private class BrowseCommittedChangesAction extends AnAction implements DumbAware {
@@ -220,16 +245,28 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
       assert currentSelection.length == 1;
       final String moduleName = currentSelection[0].getElementPath();
       final CvsRepositoryLocation location = new CvsRepositoryLocation(null, myCvsRootConfiguration, moduleName);
-      AbstractVcsHelper.getInstance(myProject).showCommittedChangesBrowser(
-        CvsVcs2.getInstance(myProject).getCommittedChangesProvider(), location, VcsBundle.message("browse.changes.scope", moduleName),
-        BrowserPanel.this
-      );
+      final CommittedChangesProvider provider = CvsVcs2.getInstance(myProject).getCommittedChangesProvider();
+      final ChangesBrowserSettingsEditor filterUI = provider.createFilterUI(true);
+      final CommittedChangesFilterDialog filterDialog =
+        new CommittedChangesFilterDialog(myProject, filterUI, provider.createDefaultSettings());
+      if (!filterDialog.showAndGet()) return;
+      final ChangeBrowserSettings settings = filterDialog.getSettings();
+      final String title = VcsBundle.message("browse.changes.scope", moduleName);
+      final CvsRepositoryHistoryPanel panel =
+        new CvsRepositoryHistoryPanel(myProject, provider, location, settings);
+      CvsTabbedWindow.getInstance(myProject).addTab(title, panel, true, true, true, true, null, "cvs.browse");
+      panel.startLoading();
     }
 
     @Override
     public void update(@NotNull final AnActionEvent e) {
       CvsElement[] currentSelection = myTree.getCurrentSelection();
       e.getPresentation().setEnabled(currentSelection.length == 1);
+    }
+  
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
     }
   }
 
