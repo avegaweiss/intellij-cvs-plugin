@@ -38,13 +38,17 @@ public class CvsFileRevisionImpl extends CvsFileContent implements CvsFileRevisi
 
   private final Revision myCvsRevision;
   private final LogInformation myLogInformation;
+  private final VcsRevisionNumber myRevisionNumber;
   private Collection<String> myTags;
+  private Collection<String> myBranches;
+  private String myBranchName;
 
   public CvsFileRevisionImpl(Revision cvsRevision, File file, LogInformation logInfo,
                              CvsEnvironment cvsRoot, Project project) {
     super(new ComparableVcsRevisionOnOperation(createGetFileContentOperation(cvsRevision, file, cvsRoot), project));
     myCvsRevision = cvsRevision;
     myLogInformation = logInfo;
+    myRevisionNumber = cvsRevision == null ? null : new CvsRevisionNumber(cvsRevision.getNumber());
   }
 
   private static GetFileContentOperation createGetFileContentOperation(final Revision cvsRevision,
@@ -56,7 +60,10 @@ public class CvsFileRevisionImpl extends CvsFileContent implements CvsFileRevisi
 
   @Override
   public Collection<String> getBranches() {
-    return getBranchList(true);
+    if (myBranches == null) {
+      myBranches = getBranchList(true);
+    }
+    return myBranches;
   }
 
   private Collection<String> getBranchList(final boolean includeRevisionNumbers) {
@@ -155,8 +162,8 @@ public class CvsFileRevisionImpl extends CvsFileContent implements CvsFileRevisi
   @Override
   @NotNull
   public VcsRevisionNumber getRevisionNumber() {
-    if (myCvsRevision != null) {
-      return new CvsRevisionNumber(myCvsRevision.getNumber());
+    if (myRevisionNumber != null) {
+      return myRevisionNumber;
     }
     final CvsRevisionNumber number = myComparableCvsRevisionOnOperation.getRevision();
     return number == null ? VcsRevisionNumber.NULL : number;
@@ -178,6 +185,9 @@ public class CvsFileRevisionImpl extends CvsFileContent implements CvsFileRevisi
 
   @Override
   public String getBranchName() {
-    return StringUtil.join(getBranchList(false), ", ");
+    if (myBranchName == null) {
+      myBranchName = StringUtil.join(getBranchList(false), ", ");
+    }
+    return myBranchName;
   }
 }

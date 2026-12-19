@@ -16,7 +16,10 @@ import org.netbeans.lib.cvsclient.command.KeywordSubstitution;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Describes log information for a file. This is the result of doing a
@@ -39,6 +42,7 @@ public final class LogInformation {
 	private String locks;
 	private final List<Revision> revisions = new ArrayList<>();
 	private List<SymbolicName> symbolicNames;
+	private Map<String, List<SymbolicName>> symbolicNamesByRevision;
 	private StringBuilder symNamesBuffer;
 
 	// Setup ==================================================================
@@ -214,6 +218,7 @@ public final class LogInformation {
 
 	private void createSymNames() {
 		symbolicNames = new ArrayList<>();
+		symbolicNamesByRevision = new HashMap<>();
 		if (symNamesBuffer == null) {
 			return;
 		}
@@ -231,6 +236,7 @@ public final class LogInformation {
 				newName.setName(symName);
 				newName.setRevision(revisionNumber);
 				symbolicNames.add(newName);
+				symbolicNamesByRevision.computeIfAbsent(revisionNumber, key -> new ArrayList<>()).add(newName);
 				lastLength = length + 1;
 				length++;
 			}
@@ -252,14 +258,8 @@ public final class LogInformation {
 		if (symbolicNames == null) {
 			createSymNames();
 		}
-		final List<SymbolicName> list = new ArrayList<>();
-		for (int i = 0; i < symbolicNames.size(); i++) {
-			final SymbolicName symbolicName = symbolicNames.get(i);
-			if (symbolicName.getRevision().equals(revNumber)) {
-				list.add(symbolicName);
-			}
-		}
-		return list;
+		final List<SymbolicName> names = symbolicNamesByRevision.get(revNumber);
+		return names == null ? Collections.emptyList() : Collections.unmodifiableList(names);
 	}
 
 	/** Search the symbolic names by name of tag (symbolic name). If not found, return null.
