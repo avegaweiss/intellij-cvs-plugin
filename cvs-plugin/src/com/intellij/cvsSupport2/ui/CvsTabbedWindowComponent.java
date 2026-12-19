@@ -95,6 +95,11 @@ public class CvsTabbedWindowComponent extends JPanel implements DataProvider, Cv
 
       deactivated();
     }
+
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
+    }
   }
 
   @Override

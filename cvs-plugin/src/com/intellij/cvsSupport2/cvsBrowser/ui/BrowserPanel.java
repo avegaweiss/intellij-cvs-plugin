@@ -102,6 +102,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
       final Navigatable[] navigatableArray = e.getData(CommonDataKeys.NAVIGATABLE_ARRAY);
       e.getPresentation().setEnabled(navigatableArray != null && navigatableArray.length > 0);
     }
+
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.BGT;
+    }
   }
 
   private class MyCheckoutAction extends AnAction implements DumbAware {
@@ -113,6 +118,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
     public void update(@NotNull AnActionEvent e) {
       Presentation presentation = e.getPresentation();
       presentation.setEnabled(canPerformCheckout());
+    }
+
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.EDT;
     }
 
     private boolean canPerformCheckout() {
@@ -161,6 +171,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
     }
 
     @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.EDT;
+    }
+
+    @Override
     public void actionPerformed(@NotNull AnActionEvent e) {
       final CvsElement[] currentSelection = myTree.getCurrentSelection();
       if (currentSelection.length != 1) return;
@@ -192,6 +207,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
       } else {
         presentation.setEnabled(false);
       }
+    }
+
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.EDT;
     }
 
     @Override
@@ -230,6 +250,11 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
     public void update(@NotNull final AnActionEvent e) {
       CvsElement[] currentSelection = myTree.getCurrentSelection();
       e.getPresentation().setEnabled(currentSelection.length == 1);
+    }
+
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.EDT;
     }
   }
 

@@ -22,6 +22,7 @@ import com.intellij.cvsSupport2.actions.cvsContext.CvsContextWrapper;
 import com.intellij.cvsSupport2.config.CvsRootConfiguration;
 import com.intellij.cvsSupport2.ui.MigrateRootDialog;
 import com.intellij.cvsSupport2.util.CvsVfsUtil;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.diagnostic.Logger;
@@ -51,6 +52,11 @@ public class MigrateCvsRootAction extends AnAction implements DumbAware {
   @Override
   public void update(@NotNull AnActionEvent e) {
     myVisibility.applyToEvent(e);
+  }
+
+  @Override
+  public @NotNull ActionUpdateThread getActionUpdateThread() {
+    return ActionUpdateThread.BGT;
   }
 
   @Override

@@ -291,6 +291,11 @@ public class AddMultipleFilesOptionsDialog extends AbstractAddOptionsDialog {
       AddMultipleFilesOptionsDialog.this.myTreeTable.repaint();
     }
 
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+      return ActionUpdateThread.EDT;
+    }
+
     private Collection<AddedFileInfo> getAllFileInfos() {
       ArrayList<AddedFileInfo> result = new ArrayList();
       for (AddedFileInfo myRoot : myRoots) {
