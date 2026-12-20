@@ -24,6 +24,7 @@ import com.intellij.cvsSupport2.cvshandlers.CommandCvsHandler;
 import com.intellij.cvsSupport2.cvsoperations.common.CvsExecutionEnvironment;
 import com.intellij.cvsSupport2.cvsoperations.common.LocalPathIndifferentOperation;
 import com.intellij.cvsSupport2.cvsoperations.cvsLog.RlogCommand;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.cvsIntegration.CvsResult;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vcs.VcsException;
@@ -153,7 +154,8 @@ public class LoadHistoryOperation extends LocalPathIndifferentOperation {
   }
 
   private CvsResult internalRun(Project project) {
-    final CvsOperationExecutor executor = new CvsOperationExecutor(project);
+    final CvsOperationExecutor executor = new CvsOperationExecutor(true, project, ModalityState.NON_MODAL);
+    executor.setIsQuietOperation(true);
     executor.performActionSync(new CommandCvsHandler(CvsBundle.message("browse.changes.load.history.progress.title"), this),
                                CvsOperationExecutorCallback.EMPTY);
     return executor.getResult();

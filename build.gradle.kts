@@ -79,6 +79,7 @@ dependencies {
             bundledModule("intellij.platform.vcs.shared")
         } else {
             bundledModule("intellij.platform.vcs.impl")
+            bundledModule("intellij.platform.vcs.impl.shared")
         }
         bundledModule("intellij.platform.vcs.impl.lang")
         bundledLibrary("lib/intellij.libraries.microba.jar")

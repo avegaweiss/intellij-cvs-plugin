@@ -24,11 +24,15 @@ import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vcs.AbstractVcsHelper;
+import com.intellij.openapi.vcs.CommittedChangesProvider;
 import com.intellij.openapi.vcs.VcsBundle;
 import com.intellij.openapi.vcs.VcsConfiguration;
 import com.intellij.openapi.vcs.VcsException;
 import com.intellij.openapi.vcs.annotate.FileAnnotation;
+import com.intellij.openapi.vcs.changes.committed.CommittedChangesFilterDialog;
 import com.intellij.openapi.vcs.history.VcsHistoryProvider;
+import com.intellij.openapi.vcs.versionBrowser.ChangeBrowserSettings;
+import com.intellij.openapi.vcs.versionBrowser.ChangesBrowserSettingsEditor;
 import com.intellij.openapi.vcs.vfs.VcsVirtualFile;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.pom.Navigatable;
@@ -240,10 +244,17 @@ public class BrowserPanel extends JPanel implements DataProvider, CvsTabbedWindo
       assert currentSelection.length == 1;
       final String moduleName = currentSelection[0].getElementPath();
       final CvsRepositoryLocation location = new CvsRepositoryLocation(null, myCvsRootConfiguration, moduleName);
-      AbstractVcsHelper.getInstance(myProject).showCommittedChangesBrowser(
-        CvsVcs2.getInstance(myProject).getCommittedChangesProvider(), location, VcsBundle.message("browse.changes.scope", moduleName),
-        BrowserPanel.this
-      );
+      final CommittedChangesProvider provider = CvsVcs2.getInstance(myProject).getCommittedChangesProvider();
+      final ChangesBrowserSettingsEditor filterUI = provider.createFilterUI(true);
+      final CommittedChangesFilterDialog filterDialog =
+        new CommittedChangesFilterDialog(myProject, filterUI, provider.createDefaultSettings());
+      if (!filterDialog.showAndGet()) return;
+      final ChangeBrowserSettings settings = filterDialog.getSettings();
+      final String title = VcsBundle.message("browse.changes.scope", moduleName);
+      final CvsRepositoryHistoryPanel panel =
+        new CvsRepositoryHistoryPanel(myProject, provider, location, settings);
+      CvsTabbedWindow.getInstance(myProject).addTab(title, panel, true, true, true, true, null, "cvs.browse");
+      panel.startLoading();
     }
 
     @Override
