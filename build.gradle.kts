@@ -123,6 +123,11 @@ intellijPlatform {
         name = "OpenCVS"
         version = providers.gradleProperty("pluginVersion")
         changeNotes = """
+            <p><b>262.0.13</b> — Action update thread and history performance (contributed by @avegaweiss, <a href="https://github.com/jieyuexing/intellij-cvs-plugin/issues/4">#4</a>):</p>
+            <ul>
+              <li>Declare the update thread for CVS actions, fixing "VCS_VIRTUAL_FILES is requested on EDT" errors on IntelliJ IDEA 2026.3 and re-enabling CVS menu items (Check Out, Create Branch/Tag, Edit and Watch, Work Offline) that were greyed out or hidden there.</li>
+              <li>Index symbolic names by revision in <code>LogInformation</code> and cache revision branch data, avoiding repeated scans for files with many revisions and tags.</li>
+            </ul>
             <p><b>262.0.12</b> — Reduce overhead during large-repository updates and empty-directory pruning:</p>
             <ul>
               <li>Reuse the initial upload-estimation scan during plain updates when the upload stays below the batching threshold, avoiding a second full-tree traversal.</li>
