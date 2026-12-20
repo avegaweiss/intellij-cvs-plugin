@@ -9,15 +9,7 @@
 
 ## 1. 项目身份
 
-| 项 | 值 |
-| --- | --- |
-| 仓库 | https://github.com/jieyuexing/intellij-cvs-plugin |
-| 维护者 | jieyuexing |
-| Plugin id | `io.github.jieyuexing.cvs`（≠ 官方 `CVS`） |
-| 显示名 | OpenCVS |
-| 上游源码 | https://github.com/JetBrains/intellij-obsolete-plugins/tree/master/cvs |
-| 官方 Marketplace（冻结） | https://plugins.jetbrains.com/plugin/10746-cvs · 最后 **223.0** · IDEA **2020.3 — 2022.1.4** |
-| 许可证 | Apache-2.0（见 `LICENSE`、`SOURCE.txt`） |
+身份以 `cvs-plugin/resources/META-INF/plugin.xml`（id、显示名、vendor）为准，plugin id 是自有的 `io.github.jieyuexing.cvs`（**≠ 官方 `CVS`**）；上游出处、官方冻结的 Marketplace 版本与许可证见 `SOURCE.txt`、`LICENSE`。
 
 非 JetBrains 官方；不冒充官方插件或官方更新通道。事实与时间线见 `README.md`。
 
@@ -58,25 +50,15 @@
 | --- | --- |
 | 权威形态 | IntelliJ 标准 ResourceBundle：`messages/*Bundle.properties` + 语言后缀 |
 | **en** | 默认 / 基线：现有 `*.properties`（无后缀）视为 **English** 基线，保持 key 稳定 |
-| **zh** | 同步提供 `*_zh.properties` 或 `*_zh_CN.properties`（二选一，全仓统一；推荐 **`_zh`** 覆盖通用中文） |
+| **zh** | 同步提供 `*_zh.properties`（全仓统一用 `_zh`） |
 | key 稳定 | 新增/修改文案只改 value；**不随意改 key**（改 key = 破坏调用方与其它语言） |
 | 禁止硬编码 | 新 UI 文案不得新增长期硬编码中英文；应走 Bundle。历史硬编码逐步迁，不要求一次清完 |
-| 键集合对齐 | 每个 en key 在 zh 中应有对应条目；缺译时 **暂时回退 en**，并在 PR/提交说明里标 `i18n-gap` |
+| 键集合对齐 | zh 键集合必须与 en 一致（`scripts/check_i18n_keys.py` 在 CI 里拦缺键和多余键）；缺译时 zh 先填 en 原文占位，并在提交说明里标 `i18n-gap` |
 | 占位符 | `{0}`、`{1}` 等参数顺序与 en 一致；HTML 片段（若有）保持结构等价 |
 | 非目标 | 日志/debug、协议常量、CVS 命令字、测试 fixture 专名不强制翻译 |
 | 语言扩展 | 第三种语言（ja、…）需维护者明确批准后再加；当前合同只有 **en、zh** |
 
-现有 bundle 入口（修改文案时优先改这里）：
-
-```text
-cvs-core/resources/messages/CvsBundle.properties          # en 基线
-cvs-core/resources/messages/CvsBundle_zh.properties       # zh（IDEA 中文 UI 自动加载）
-javacvs-src/messages/JavaCvsSrcBundle.properties
-javacvs-src/messages/JavaCvsSrcBundle_zh.properties
-smartcvs-src/messages/SmartCvsSrcBundle.properties
-smartcvs-src/messages/SmartCvsSrcBundle_zh.properties
-```
-
+现有 bundle 入口（修改文案时优先改这里）：`scripts/check_i18n_keys.py` 的 `PAIRS` 列出全部 en/zh 对。
 校验：`python3 scripts/check_i18n_keys.py`  
 任务机制：`docs/task-mechanism.md`（本仓 `README.md` Status / `README_ZH.md`「状态」）
 
@@ -84,19 +66,9 @@ smartcvs-src/messages/SmartCvsSrcBundle_zh.properties
 
 ### P-04 版本与目标 IDE
 
-- 官方线冻结于 **223.0 / 2020.3–2022.1.4**；本 fork **插件版本号与 IDEA 平台线对齐**（当前发布基线为 IDEA **2026.2.1**，支持范围已扩至 **263.***）。
-- **早期只优先维护者实际使用的 IDE 版本**；未列入 `README.md` Active 表的版本不保证。
-
-| 优先级 | 维护者在用版本 | 平台线（约） | 用途 |
-| --- | --- | --- | --- |
-| **Primary（常用）** | IntelliJ IDEA **2026.3.x** | **263.*** | 维护者本机运行；本地用其编译须显式传 `-PlocalPlatformPath=<IDE 目录>` 或 `-PplatformVersion=2026.3`（bundled `com.intellij.platform.vcs` + JBR 25） |
-| **Release Baseline** | IntelliJ IDEA **2026.2.1** | **262.*** | 默认与发版编译基线（按 `gradle.properties` 的 `platformVersion` 解析，不自动探测本机 IDE） |
-| **Secondary** | IntelliJ IDEA **2023.2.8** | **232.*** | 安装范围含 232；产出 **Java 17** 字节码 |
-
-- 安装元数据：`pluginSinceBuild=232` / `pluginUntilBuild=263.*`（维护机都能装）。
+- 官方线冻结于 **223.0 / 2020.3–2022.1.4**；本 fork **插件版本号与 IDEA 平台线对齐**。发版编译基线与安装范围以 `gradle.properties`（`platformVersion`、`pluginSinceBuild`/`pluginUntilBuild`）为准；维护者在用、保证支持的版本只看 `README.md`「Target IDE versions」的 Active 行，其余不保证；本地改用其他 IDE 编译的参数见 `docs/platform-2026.2-notes.md`。
 - `plugin.xml` 对 `com.intellij.platform.vcs` 的依赖必须保持可选：这个插件 2026.3 才有，写成必需会让 2026.2 及更早装不上；运行时靠别名 `com.intellij.modules.vcs` 已够，加它只为让 Plugin Verifier 在 2026.3 上认出 VCS 类（`plugin_dependencies_test.py` 守护）。
 - 验证分工：GitHub 托管 CI（Linux 与 Windows）负责编译与离线测试；维护者 Mac 负责签名、发版和 macOS 实机冒烟；Windows 实机冒烟在维护者的 Windows 机器上按需做。不设自托管 runner，不另建构建机。
-- 构建说明：`docs/platform-2026.2-notes.md`。
 - 注意：源码按 262/263 双端兼容编译；232 上个别新 API 路径可能运行期才暴露问题，优先修双端兼容。
 - 核心回归路径：checkout / update / commit / diff / history。
 
@@ -113,16 +85,14 @@ smartcvs-src/messages/SmartCvsSrcBundle_zh.properties
 | `README.md` | 人类可读（英文）：功能、安装、兼容（Active 表）、常见问题、版本记录、背景与维护策略、状态 |
 | `README_ZH.md` | 人类可读（中文），与 README 同步维护 |
 | `SOURCE.txt` | 出处与身份摘要 |
-| `AGENTS.md` | **本文件**：Agent/协作者工作合同 |
 
 ## 4. Agent 默认工作流
 
 1. **先读** `README.md` / `README_ZH.md` + 本文件；改文案时打开对应 `*Bundle*.properties`。改 README 时 **en/zh 同提交同步**（或标 `i18n-gap`）。
 2. **再改**：优先最小补丁；身份字段（id/vendor）与用户可见文案按 P-03。
-3. **双语同步**：改 en value 或新增 key 时，**同提交**更新 zh（或标明 `i18n-gap` 与原因）。
+3. **双语同步**：改 en value 时**同提交**更新 zh（或标明 `i18n-gap` 与原因）；新增 key 必须同提交在 zh 加上同名键（缺译先填 en 原文）。
 4. **验证**：能构建则 `buildPlugin` / 安装到目标 IDE；至少冒烟文案切换（英文 UI / 中文 UI）。
-5. **提交**：本仓独立 Git 根；说明写清动机与是否触及 i18n。未经用户明确要求 **不 force-push、不改远程保护分支历史**。
-6. **push / 发版 / Marketplace 上传**：提交与推送按总仓根 `AGENTS.md`（主会话核验后直接提交推送，执行者只提交不推送）；发版与 Marketplace 上传须用户明确授权。
+5. **提交**：说明写清动机与是否触及 i18n；提交推送按总仓根 `AGENTS.md`，发版与 Marketplace 上传须用户明确授权。
 
 ## 5. 硬停止
 
