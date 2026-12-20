@@ -1,25 +1,22 @@
-# Custom Plugin Repository Release Contract
+# 自定义插件仓库发版合同
 
-Entry point: `python3 scripts/release.py prepare|publish --receipt <prepare.json in an external task directory>`. It depends only on the Python 3.9+ standard library; the build still uses this repository's Gradle, IDEA 2026.2 and JBR 25, see the [platform contract](platform-2026.2-notes.md). Only the maintainer or a coordinator explicitly authorized by the user to push/release may run `publish`; preparation, fixtures or a passing build do not grant release permission. The script does not install the plugin or change IDEA settings; Marketplace updates use a separate explicit entry point.
+入口：`python3 scripts/release.py prepare|publish --receipt <仓外任务目录/prepare.json>`。仅依赖 Python 3.9+ 标准库；构建仍使用本仓 Gradle、IDEA 2026.2 与 JBR 25，见 [平台合同](platform-2026.2-notes.md)。只有维护者或获得用户明确 push / 发版授权的协调者可以运行 `publish`；准备、fixture 或构建通过不授予发布权限。脚本不安装插件、不修改 IDEA 设置；Marketplace 更新使用单独的显式发布入口。
 
-A Chinese translation of this document is kept in [docs/release_zh.md](release_zh.md).
+## 身份与版本
 
-## Identity and version
+- 插件 ID：`io.github.jieyuexing.cvs`；名称：`OpenCVS`。
+- 版本来自 `gradle.properties`，tag 与版本相同；zip 为 `build/distributions/intellij-cvs-plugin-<version>.zip`。
+- 当前安装范围为 `232` 至 `263.*`；不得为了通过校验修改兼容范围。
+- 版本/tag 只接受无前导零的点分数字稳定版，例如 `262.0.1`。逐段数字比较、缺段补零，与 IntelliJ `VersionComparatorUtil` 的该子集一致；`262.0.0` 与 `262.0` 等价。非数字 tag 不静默忽略，而是停止要求维护者核对。
+- ZIP 内唯一的 `META-INF/plugin.xml`（在 `lib/*.jar` 内）的 ID、名称、版本和 since/until 必须匹配本仓身份及 properties。
+- 更新索引固定为 `https://raw.githubusercontent.com/jieyuexing/intellij-cvs-plugin/main/updatePlugins.xml`；下载固定为 `https://github.com/jieyuexing/intellij-cvs-plugin/releases/download/<version>/intellij-cvs-plugin-<version>.zip`。
 
-- Plugin id: `io.github.jieyuexing.cvs`; name: `OpenCVS`.
-- The version comes from `gradle.properties`; the tag is the same as the version; the ZIP is `build/distributions/intellij-cvs-plugin-<version>.zip`.
-- The current install range is `232` through `263.*`; do not change the compatibility range just to pass validation.
-- Version/tag must be a stable dotted numeric version with no leading zeros, for example `262.0.1`. Compare segment by segment, treat missing segments as zero, following the subset of IntelliJ `VersionComparatorUtil` used here; `262.0.0` and `262.0` are equivalent. A non-numeric tag is not silently ignored; stop and ask the maintainer to check it.
-- The only `META-INF/plugin.xml` inside the ZIP (in a `lib/*.jar`) must have an id, name, version and since/until range matching this repository's identity and properties.
-- The update index is fixed to `https://raw.githubusercontent.com/jieyuexing/intellij-cvs-plugin/main/updatePlugins.xml`; downloads are fixed to `https://github.com/jieyuexing/intellij-cvs-plugin/releases/download/<version>/intellij-cvs-plugin-<version>.zip`.
+## 准备与提交
 
-## Preparation and commit
-
-First commit the source, version, scripts and bilingual documentation as the version commit; keep the old `updatePlugins.xml`. When initially establishing the channel, the version commit must not contain the new XML. `prepare` requires main and the working tree to be completely clean, local `origin/main` to match live remote main and be an ancestor of HEAD (equal or locally ahead is allowed; behind and diverged are rejected); all local and remote tags must be lower than the new version, and the new tag must not exist. It only reads the remote; it does not fetch or push.
+先将源码、版本、脚本及双语文档作为版本提交；保留旧的 `updatePlugins.xml`。初次建立通道时，版本提交中不应含新 XML。`prepare` 要求 main、工作树完全干净，本地 origin/main 必须与实时远端 main 一致，且是 HEAD 的祖先（允许相等或本地领先，拒绝落后和分叉）；所有本地及远端 tag 均必须低于新版本，且新 tag 不存在。它只读远端，不 fetch、不推送。
 
 ```bash
-# Run from the repository root. The task directory is created in advance by the
-# coordinator; do not use the system /tmp.
+# 在本仓根执行，任务目录由协调者事先创建，不能使用系统 /tmp。
 export TMPDIR="/absolute/path/to/task-directory"
 export TMP="$TMPDIR"
 export TEMP="$TMPDIR"
@@ -28,129 +25,138 @@ python3 -B scripts/test_release.py
 python3 -B scripts/release.py prepare --receipt "$TMPDIR/prepare.json"
 ```
 
-`prepare` runs `check_i18n_keys.py`, `check_rust_roadmap.py`, `./gradlew compileJava` and `./gradlew buildPlugin` in order. A build failure stops the process; do not change the build configuration to bypass a missing environment. It then verifies the ZIP, re-confirms that local and remote state have not changed, generates the root XML, and writes a receipt in the specified task directory containing the commit, remote baseline, properties and SHA-256 hashes of the ZIP/XML. The receipt file must never be overwritten; after a failure, keep the scene and prepare again under a new name.
+`prepare` 顺序运行 `check_i18n_keys.py`、`check_rust_roadmap.py`、`./gradlew compileJava`、`./gradlew buildPlugin`。构建失败即停止；不改构建配置绕过缺失环境。之后核对 ZIP、再次确认本地与远端状态未变，生成根目录 XML，并在指定任务目录写入提交、远端基线、属性和 ZIP/XML 的 SHA-256 回执。回执文件不得覆盖；失败后保留现场，用新名称重新准备。
 
-After preparation succeeds, commit only `updatePlugins.xml` as one direct normal commit on top of the version commit (no merge commit):
+准备成功后，只把 `updatePlugins.xml` 作为版本提交的一个直属普通提交（无合并提交）：
 
 ```bash
 git add -- updatePlugins.xml
-git commit -m "Publish online update index"
+git commit -m "发布在线更新索引"
 ```
 
-Do not push this XML commit with an ordinary `git push` before the asset has been released. Keep the prepare receipt and the original ZIP; any later source change or rebuilt artifact requires preparing again. The receipt is a local verification record, not a signature or an authorization token.
+不要在资产发布前用普通 `git push` 推送这个 XML 提交。保留 prepare 回执与原始 ZIP；后续任何源码修改或重建产物变化都必须重新准备。回执是本地校验记录，不是签名或授权凭证。
 
-## Release order
+## 发布顺序
 
-After explicit user authorization, the coordinator runs the following on the same clean main and the original ZIP:
+获得用户明确授权后，协调者在同一干净 main 及原 ZIP 上执行：
 
 ```bash
 python3 -B scripts/release.py publish --receipt "$TMPDIR/prepare.json"
 ```
 
-1. Check the receipt, the version commit, the unique direct XML commit and its file scope, and the ZIP/XML hashes; live remote main must still be the prepare baseline, the new tag must still not exist; local `origin/main` must still match live remote and be an ancestor of the version commit, so both the version and XML commits can be fast-forward pushed. Require the origin read and push URLs to be unique and equal to `git@github.com:jieyuexing/intellij-cvs-plugin.git`.
-2. Atomically push the version commit to main and a same-version tag; do not push the XML, do not create a local tag, do not force push.
-3. Create the release and upload the asset with `gh release create <version> <zip> --repo jieyuexing/intellij-cvs-plugin --verify-tag`.
-4. Issue a HEAD request to the public ZIP URL, then GET it and verify the complete SHA-256.
-5. Recheck local and remote main, then push the XML commit.
-6. Fetch the fixed raw URL and compare it byte-for-byte with the generated XML; do not automatically retry for cache delay. If it is not yet consistent or the read fails, explicitly report that all earlier remote operations succeeded and exit with status 0, but mark raw verification as pending manual completion and print a read-only recheck command.
+1. 检查回执、版本提交、唯一直属 XML 提交及文件范围、ZIP/XML 哈希；实时远端 main 必须仍为 prepare 基线，新 tag 必须仍不存在；本地 origin/main 必须与实时远端一致，且是版本提交的祖先，保证版本提交和 XML 提交均可快进推送。要求 origin 的读取与推送地址都唯一且为 `git@github.com:jieyuexing/intellij-cvs-plugin.git`。
+2. 用精确 SHA 原子推送版本提交至 main 和同版本 tag；不推送 XML，不创建本地 tag，不 force push。
+3. `gh release create <version> <zip> --repo jieyuexing/intellij-cvs-plugin --verify-tag` 创建 Release 并上传资产。
+4. 对公开 ZIP URL 发起 HEAD，再 GET 核对完整 SHA-256。
+5. 再检查本地及远端 main，推送 XML 提交。
+6. 取回固定 raw URL，逐字节核对生成的 XML；不自动重试缓存延迟。若暂未一致或读取失败，明确报告此前远端操作全部成功，退出码为 0，但 raw 验证待人工完成，并输出只读复查命令。
 
-Therefore, before IDEA can read the new XML, the asset is already publicly downloadable and byte-identical. During that window IDEA may temporarily show only the old version; a dangling download URL must never be exposed first. External maintainers must also avoid concurrent releases and deleting/replacing published assets.
+因此 IDEA 能读到新版 XML 前，资产已可公开下载且字节一致。期间可能暂时只见旧版本，不能先暴露悬空下载地址。外部维护者仍须避免并发发版及删除/替换已发布资产。
 
-## Failure and manual recovery
+## 失败与人工恢复
 
-Except for the final raw XML manual recheck prompt, any failure exits immediately with a non-zero status and shows the completed steps plus the failed/indeterminate steps; it does not retry automatically and does not roll back remote state. An exception or interruption may happen after the server has succeeded but before the client has received a receipt, so do not judge remote state by exit code alone. Keep the terminal output and the prepare receipt. Do not simply rerun `publish`: an existing tag or a changed main will be rejected.
+除最后 raw XML 人工复查提示外，任何失败立即非零退出，并显示已完成步骤及失败/状态不确定步骤；不自动重试，不回滚远端。命令异常或中断可能发生在服务器已成功、客户端未收到回执之后，不能只按退出码判断远端状态。保留终端输出和 prepare 回执。不要直接重复执行 `publish`：已存在的 tag 或变化的 main 会被拒绝。
 
-1. **Validation or first push fails:** read-only check with `git ls-remote origin refs/heads/main refs/tags/<version>` to confirm the actual main/tag SHAs. If there are no remote side effects, fix the local cause and prepare again; if the tag already exists, handle it manually as in the next item.
-2. **Tag exists but release fails:** use `gh release view <version> --repo jieyuexing/intellij-cvs-plugin` to check whether the release exists and whether the asset is complete. Only create it manually after confirming it does not exist; a missing asset may be uploaded after confirming the same tag/commit, but never overwrite an asset with the same name and different bytes. Stop on conflict; do not delete the tag or overwrite assets.
-3. **Asset exists but HEAD/GET or XML push fails:** first confirm the tag points at the receipt version commit, download the ZIP and verify the SHA-256, and check remote main. If remote main is still the version commit and local HEAD is still the verified XML commit, push only that exact XML commit SHA with explicit authorization: `git push origin <xml-commit>:refs/heads/main`. If remote main has changed, coordinate manually; do not rebase or force push.
-4. **XML pushed but raw check fails:** read-only check main and the fixed raw URL; allow the coordinator to wait for CDN cache refresh and recheck manually. The script returns 0 and clearly states that remote operations succeeded and raw verification is pending; it does not mean raw verification passed. Use the `curl … | python3 …` command printed by the script to compare with the local XML; only a recheck exit code of 0 means the bytes match. Do not rebuild the release, re-upload assets or roll back just because of cache delay.
+1. **校验或首次推送失败：** 只读查看 `git ls-remote origin refs/heads/main refs/tags/<version>`，确认 main/tag 的实际 SHA。尚无远端副作用时修复本地原因、重新准备；若已有 tag，按下一项人工处理。
+2. **tag 已有、Release 失败：** 用 `gh release view <version> --repo jieyuexing/intellij-cvs-plugin` 核对是否已创建、资产是否完整。只有确认不存在后才人工创建；缺失资产可在确认同 tag/提交后上传，禁止覆盖同名不同字节资产。发现冲突时停止，不删 tag、不覆盖资产。
+3. **资产存在、HEAD/GET 或 XML 推送失败：** 先核对 tag 指向回执版本提交，下载 ZIP 校验 SHA-256；检查远端 main。若仍为版本提交，且本地 HEAD 仍为已验证 XML 提交，明确授权后仅推送该 XML 提交的精确 SHA：`git push origin <xml-commit>:refs/heads/main`。远端已变则人工协调，不 rebase、不 force push。
+4. **XML 已推送、raw 检查失败：** 只读核对 main 与固定 raw URL，允许协调者等待 CDN 缓存刷新后手动再验。此时脚本返回 0 并明确提示远端操作已成功、raw 待复查，不表示 raw 验收通过。使用脚本输出的 `curl … | python3 …` 命令与本地 XML 比较，复查退出码 0 才表示一致。不要为缓存延迟重建 Release、重传资产或回滚。
 
-Offline tests only prove checksum and ordering controls; actual GitHub release, CDN, and update discovery/installation in IDEA 2023.2/2026.2 must be accepted separately.
+离线测试只证明校验和顺序控制；真实 GitHub 发布、CDN、IDEA 2023.2/2026.2 的更新发现与安装须分别验收。
 
-References: [JetBrains custom plugin repository format](https://plugins.jetbrains.com/docs/intellij/custom-plugin-repository.html), [IntelliJ version comparison implementation](https://github.com/JetBrains/intellij-community/blob/master/platform/util-rt/src/com/intellij/util/text/VersionComparatorUtil.java).
+参考：[JetBrains 自定义插件仓库格式](https://plugins.jetbrains.com/docs/intellij/custom-plugin-repository.html)、[IntelliJ 版本比较实现](https://github.com/JetBrains/intellij-community/blob/master/platform/util-rt/src/com/intellij/util/text/VersionComparatorUtil.java)。
 
-## 262.0.2: signing and Marketplace
+## 262.0.2：签名与 Marketplace
 
-The display name is **OpenCVS**, with no affiliation to the OpenBSD OpenCVS project or JetBrains. The name is the same as the OpenBSD project, so Marketplace guideline 1.2a/1.2c review may require a rename; the disclaimer does not guarantee approval. The plugin id and vendor remain unchanged.
+显示名为 **OpenCVS**，与 OpenBSD 的 OpenCVS 项目及 JetBrains 均无隶属关系。名称与 OpenBSD 项目相同，Marketplace 准则 1.2a/1.2c 审核可能要求改名；声明不能保证通过审核。插件 id 与 vendor 保持不变。
 
-### Initialization and custody
+### 初始化和保管
 
-After authorization to initialize, run `python3 -B scripts/setup_signing.py` from the repository root with a `TMPDIR` set to mode 0700. The script refuses an existing private key, certificate or any of the three historical signing entries; it never overwrites or rotates automatically. It generates an RSA 4096 private key encrypted with AES-256-CBC in PKCS#8 format and a self-signed SHA-256 certificate valid for 3650 days.
+获得初始化授权后，在本仓根、已设置 0700 `TMPDIR` 的环境运行 `python3 -B scripts/setup_signing.py`。脚本拒绝既有私钥、证书或三个历史签名条目；不覆盖、不自动轮换。生成 RSA 4096、AES-256-CBC 加密的 PKCS#8 私钥，自签 SHA-256 证书有效期 3650 天。
 
-- Private key: `~/Library/Application Support/intellij-cvs-plugin/signing/private-key.pem`; directory 0700, file 0600, owned by the maintainer, no symlink in the path.
-- Password: login keychain item `intellij-cvs-plugin-signing-password`, generated randomly and read back for verification; not stored in the repository, argv or logs.
-- Public certificate: [signing-cert.pem](signing-cert.pem), safe to commit. The certificate is not secret.
+- 私钥：`~/Library/Application Support/intellij-cvs-plugin/signing/private-key.pem`，目录 0700、文件 0600，由本人拥有，路径不得含 symlink。
+- 口令：登录钥匙串 `intellij-cvs-plugin-signing-password`，随机生成，写后回读验证；不存仓库，不进入 argv 或日志。
+- 公共证书：[signing-cert.pem](signing-cert.pem)，可公开提交。证书不是秘密。
 
-Back up the private key and password separately in encrypted form, and verify recovery offline. Do not store the password next to the private key; a backup of only the private key cannot be restored once the password is lost. Rotation requires explicit maintainer authorization: keep the old key and certificate for validating historical versions, move the old material to protected backup, remove the original entries, re-initialize and commit the new certificate, and contact Marketplace support about the requirements for changing signing identity. If the key or password is irrecoverably lost, generate a new identity and coordinate trust updates; if it is leaked, stop publishing immediately and contact Marketplace support. A failure mid-script cleans up files created in that run; after a keychain refusal/timeout it stops accessing the keychain, clearly reports that an entry may remain, and leaves it to the maintainer. Deleting a file does not claim physical erasure on APFS/SSD.
+私钥文件与口令应分开加密备份，并离线验证恢复能力。不要把口令放在私钥旁边；仅备份私钥无法在丢失口令后恢复。轮换需维护者明确授权：先保留旧密钥和证书供历史版本验证，再将旧材料移至受保护备份、移除原条目，重新初始化并提交新证书；联系 Marketplace 支持确认更新签名身份的要求。密钥或口令丢失无法恢复时只能生成新身份并协调信任更新；泄露时立即停止发布并联系 Marketplace 支持。脚本中途失败清理本次文件；钥匙串拒绝/超时后不再访问，明确报告可能残留条目，交维护者处理。删除文件不宣称 APFS/SSD 物理擦除。
 
-Gradle `signing` uses `privateKeyFile`, `certificateChainFile` and the environment variable `OPENCVS_SIGNING_PASSWORD`. Version 2.18.1 passes the password to Java argv by default, so this repository replaces the `signPlugin` action: `scripts/SigningBridge.java` reads the environment variable in a child JVM and invokes the official ZIP signer in memory. Do not enable Gradle debug, build scans or configuration cache that could record the secret; the release entry point disables persistent daemon/configuration cache and suppresses or redacts secret output.
+Gradle `signing` 使用 `privateKeyFile`、`certificateChainFile` 和环境变量 `OPENCVS_SIGNING_PASSWORD`。2.18.1 默认任务会把口令传入 Java argv，因此本仓替换 `signPlugin` 执行动作，由 `scripts/SigningBridge.java` 在子 JVM 中读取环境变量，再在内存中调用官方 ZIP Signer。不要启用 Gradle debug、build scan 或 configuration cache 记录秘密；release 入口禁用持久 daemon/configuration cache，并抑制或脱敏秘密输出。
 
-`prepare` first checks private-key permissions, the certificate and the keychain password, then runs the existing checks/build, `signPlugin` and `verifyPluginSignature`. Any missing item or signature verification failure stops the process and no XML/receipt is generated. The final signed ZIP is copied to the original channel path `build/distributions/intellij-cvs-plugin-<version>.zip`; `-signed.zip` is a byte-identical intermediate artifact, and the release entry point locks the former. The schema 2 receipt records the final signed ZIP hash; a schema 1 receipt cannot be published. GitHub `publish` also verifies the signature again.
+`prepare` 先检查私钥权限、证书和钥匙串口令，然后运行既有检查/构建、`signPlugin`、`verifyPluginSignature`。任何缺失或验签失败都停止，不生成 XML/回执。最终签名 ZIP 复制为原渠道约定的 `build/distributions/intellij-cvs-plugin-<version>.zip`；`-signed.zip` 是同字节中间产物，发布入口锁定前者。schema 2 回执记录最终签名 ZIP 哈希；旧 schema 1 回执不能发布。GitHub `publish` 也重新验签。
 
-### First web upload (performed by the user)
+### 首次网页上传（用户本人执行）
 
-1. Log in to the JetBrains Marketplace account, confirm the maintainer profile, available vendor URL and email `jieyuexing@outlook.com`, and read/accept the Developer Agreement.
-2. Fill in trader/non-trader status and the required contact details as applicable.
-3. Create the plugin page, upload the **262.0.2 signed ZIP** locked by the prepare receipt, and verify id `io.github.jieyuexing.cvs`, name OpenCVS, version, 232–262.* install range and icons.
-4. Set the source code URL to `https://github.com/jieyuexing/intellij-cvs-plugin`, the Apache-2.0 license/EULA (repository LICENSE), and keep the upstream copyright and unofficial/no-affiliation notices.
-5. Check the English description, change notes and contact details. Every upload has a Verifier and human review; internal APIs, compatibility issues and name conflicts may block it. Neither review duration nor approval is guaranteed.
-6. Save the page URL and review result; only after the first web upload is complete may the later automated update entry point be used. This round does not perform the upload or installation.
+1. 登录 JetBrains Marketplace 账号，确认维护者资料、可用的 vendor URL 和邮箱 `jieyuexing@outlook.com`，阅读并接受 Developer Agreement。
+2. 按实际情况填写 trader/non-trader 身份和要求的联系方式。
+3. 新建插件页面，上传 prepare 回执锁定的 **262.0.2 签名 ZIP**，核对 id `io.github.jieyuexing.cvs`、名称 OpenCVS、版本、232–262.* 安装范围及图标。
+4. 填写源码 `https://github.com/jieyuexing/intellij-cvs-plugin`、Apache-2.0 许可证/EULA（仓库 LICENSE），保留上游版权和非官方/无隶属关系声明。
+5. 检查英文描述、change-notes 和联系资料。每次上传均有 Verifier 与人工审核；内部 API、兼容性问题、名称冲突可能阻断，不保证审核时长或通过。
+6. 保存页面 URL 与审核结果；首次网页上传完成后才使用后续自动更新入口。本轮不执行上传或安装。
 
-### Marketplace field record
+### Marketplace 现场记录
 
-- Plugin page: <https://plugins.jetbrains.com/plugin/34911-opencvs> (numeric id `34911`, xmlId `io.github.jieyuexing.cvs`). Review status can be checked read-only at `https://plugins.jetbrains.com/api/plugins/34911` and `/api/plugins/34911/updates` (unapproved versions are not listed publicly).
-- 2026-10-09: user first web-uploaded `262.0.3` (update id `1190253`, `approve=false`). The same-day review reply (ticket #9241280) said Plugin Verifier reported Internal API usage and asked for removal and re-upload; it raised no objection to the name. Local `verifyPlugin` reported 32 issues for IU-262 (`CharsetToolkit`, `ActionsBundle`/`IdeBundle`, `SLRUCache`, `FileChooserFactoryImpl`, `ChangesUtil`, `AbstractVcs.filterUniqueRoots`/`getCustomConvertor` overrides), and 0 for IU-232.
-- At upload time the Source code URL field was empty; it needs to be set to `https://github.com/jieyuexing/intellij-cvs-plugin` in the page settings (guideline 3.3).
-- 2026-10-09: user uploaded `262.0.4` (update `1190288`, ticket #9241812); it was rejected automatically after 3 minutes, again for Internal API (the remaining two `AbstractVcs` overrides). A reply was drafted asking for public API guidance or an exception.
-- Marketplace verification results for `262.0.4` (update `1190288`, Verifier 1.410): IU-232/233/241/242/243/251/252 all had WARNINGS (0 internal API, non-blocking); IU-253.33813.55 and IU-261.27258.48 had PROBLEMS with 3 issues each; IU-262.10968.63 had PROBLEMS with 2 issues. All remaining issues were `CvsVcs2` overrides of `AbstractVcs`: `getCustomConvertor()`, `filterUniqueRoots(List, Function)`; 253/261 also added `isVersionedDirectory(VirtualFile)`, which is no longer marked Internal in 262. The IDE smoke run (IDE_PERFORMANCE, IU-262.10968.63) was OK.
-- 2026-10-09: `262.0.5` was first released to the GitHub channel; the user quickly tried it in the local IDEA on two large local CVS working copies (mapping expansion, Changes list, diff) and reported normal behavior. The coordinator then ran `release.py marketplace` to upload it (update `1190327`). Local Plugin Verifier reported 0 internal API usages and 0 compatibility problems on IU-232/243/253/261/262; Marketplace results are checked by the method below.
-- 2026-10-10: `262.0.6` (no longer hangs forever after read timeout; default timeout 300 seconds) was prepared, published and uploaded to Marketplace by the coordinator in order: GitHub Release and raw XML matched; Marketplace upload was update `1191080`, submitted with `approve=false` and awaiting review. No local IDEA smoke was done.
-- 2026-10-11: `262.0.6` was approved and listed. Before `262.0.7` (content hash cache, batching plain updates by upload size) was released, the local build was smoke-tested in the maintainer's IDEA 2026.2: a whole local large document directory updated in 16 batches, timestamp-drift files went from 2068 to 25 (the rest had genuinely different content). The coordinator then ran `prepare`, `publish` and `marketplace`: GitHub Release and raw XML matched; Marketplace upload was update `1191344`, `approve=false`, awaiting review. `test_release.py` requires the task directory to be mode 0700, otherwise signing tests fail.
-- 2026-10-12: `262.0.8` (`CvsRootChecker.isRoot` no longer treats owned subdirectories as roots; collapses redundant child mappings during scans into mapping history) fixed 800 and 127 accumulated child mappings in two local working copies since 262.0.5. Per the user's instruction there was no local IDEA smoke; the coordinator ran `prepare`, `publish` and `marketplace`: GitHub Release and raw XML matched; Marketplace upload was update `1191906`, `approve=false`, awaiting review. Real-IDE acceptance of the polluted projects remained to be done after installing locally.
-- 2026-11-24: `262.0.9` (`FileReadOnlyHandler` uses `NioFiles.setReadOnly` again, fixing updates that aborted when deleting/overwriting a local read-only file on 2026.2, issue #1). Before release, `readonly_handler_test` passed on Windows CI (`.github/workflows/windows-tests.yml`); no local IDEA smoke. The first `prepare` failed because the `git ls-remote` connection was dropped; re-preparing under a new receipt name succeeded. `publish` pushed the version commit and tag, then `gh release create` hit HTTP 408 while uploading the zip and gh deleted the draft. Following steps 2–3 of “Failure and manual recovery”, the release was confirmed absent, then manually created with the asset uploaded, SHA-256 verified against the receipt, and the XML commit pushed by exact SHA; raw XML matched byte-for-byte after about 7 minutes (CDN `max-age=300`). After user authorization, `release.py marketplace` uploaded it (update `1227693`, `approve=false`, awaiting review): `marketplace` requires HEAD to be the XML commit, while the release-record commit had been pushed after it, so `git reset --keep <XML commit>` was used temporarily for upload, followed by `git merge --ff-only origin/main`. The entry point needs `JAVA_HOME` pointing to JBR 25; under JDK 8 `verifyPluginSignature` reported that Gradle requires JVM 17.
-- 2026-12-03: `262.0.10` (the update progress handler no longer counts a twice-scanned file twice and keeps the progress passed to the IDE within [0, 1], fixing `IllegalArgumentException` on IDEA 2026.2, issue #2). Before release, `progress_overshoot_test` passed locally and on Windows CI; CI overall was still red because of the pre-existing failures `change_scope_test`, `root_discovery_lifecycle_test` and `root_mappings_test`; no local IDEA smoke. `prepare` and `publish` each passed once; the GitHub Release zip SHA-256 and raw XML matched. After user authorization, `release.py marketplace` uploaded it the same day (`publishPlugin` succeeded, awaiting review; the public API does not list unapproved versions, so the update id was not obtained): it again needed a temporary `git reset --keep <XML commit>`, followed by `git merge --ff-only origin/main`.
-- 2026-12-03: `262.0.11` (install range extended to 263.*; `com.intellij.platform.vcs` made optional for 2026.3; fixed the inverted null check in `getMergeProvider()` that prevented conflicted files from opening the merge dialog; description and change notes English only). Built against the 2026.2.1 baseline (including `instrumentCode`, 23 `.form` classes instrumented, Java 17 bytecode). Before release: Plugin Verifier 1.411 reported 0 compatibility problems on 2026.2.1 and the local 2026.3.1 RC; in an isolated 2026.2.1 sandbox the plugin loaded, the optional dependency was excluded as required, and configuration/merge dialogs opened; PR #3 Linux (2026.2.1, 2026.3) and Windows CI were green. The first two `prepare` runs failed due to intermittent SSH `ls-remote` disconnects through the local proxy, the third passed; `publish` pushed the version commit and tag, created the release, then stopped on a TLS disconnect while checking the public asset. Following step 3 of “Failure and manual recovery”, main/tag were read-only confirmed at the version commit, the downloaded zip SHA-256 matched the receipt, and the XML commit was pushed by exact SHA; the raw XML matched byte-for-byte on the second read. `release.py marketplace` then uploaded successfully (`publishPlugin` succeeded; on 2026-12-07 the public `/api/plugins/34911/updates` confirmed `262.0.10` and `262.0.11` were both `approve=true` and listed).
-- 2026-12-07: `262.0.12` (merged `1d7b720`, `6a3f2c8`, `a18caf8`, `f08baa4`, four large-repository synchronization and empty-directory pruning improvements; no IntelliJ Platform API calls changed; version commit `ebdaf32`, XML commit `33bac7b`). Before release, local JBR 25 passed `check_i18n_keys.py`, `check_rust_roadmap.py`, `test_release.py`, `sync_quick_wins_test.py` (10/10), `upload_batch_command_test.py`, `upload_batch_planner_test.py`, `plugin_dependencies_test.py`, `progress_overshoot_test.py` and `buildPlugin` (2026.2.1 baseline); no before/after timings were measured in a real large CVS repository, and Plugin Verifier was not rerun locally (left to GitHub CI and Marketplace Verifier). `prepare` passed once (signed ZIP SHA-256 `31fba046ef599b857ed4a077f070f13bec6a69010f514b7323b81523b1c0901d`); `publish` pushed the version commit and tag, then stopped at `gh release create` on `api.github.com/graphql: EOF`. Following steps 2–3 of “Failure and manual recovery”, `release not found` was confirmed read-only, the release was manually created with the original signed ZIP, the downloaded SHA-256 matched, and the XML commit was pushed by exact SHA; raw XML matched byte-for-byte on the first read. `release.py marketplace --first-upload-completed` then uploaded successfully from the XML commit (`publishPlugin` succeeded, awaiting review), and the GitHub repository description was corrected to `2023.2–2026.3`.
-- 2026-12-19 (prepared locally, not released): `262.0.13` — file history now reports revisions incrementally while the CVS log is parsed, the log query runs quietly/non-modally without blocking VFS refreshes, revision/branch metadata and symbolic-name lookups are cached/indexed, and CVS actions declare `ActionUpdateThread.BGT` so newer IntelliJ builds no longer throw “VCS_VIRTUAL_FILES is requested on EDT” during `MergeAction` presentation. CVS repository “Browse Changes” now opens a plugin-owned table with visible, resizable column headers instead of the platform commit tree, which has no column model. The user built the plugin locally and reported that file history works and seems somewhat faster. No version commit, tag, signed ZIP, release, update XML, receipt or Marketplace upload has been created for this version.
-- Query method (the `jetbrains-marketplace-token` is in the keychain; pass the token to curl through a pipe, not in argv): `GET https://plugins.jetbrains.com/api/verifications/update/<updateId>?verificationType=INTELLIJ_COMPATIBILITY&verificationType=IDE_PERFORMANCE` with header `Authorization: Bearer <token>`; it returns `resultType` and `verificationVerdict` per IDE. The full report's `fullVerificationResultUrl` redirects with 301 to `https://downloads.marketplace.jetbrains.com/files/<pluginId>/<updateId>/verification/<ideVersion>/<verifier>/verifier.json`, which needs no authentication.
-- Marketplace Compatibility verification for `262.0.3` (Verifier 1.410, IntelliJ IDEA only): the IDE smoke run on 2026.2.3 was Success; static checks reported 32 internal API usages on 2026.2.3, 24 on 2026.1.5, 24 on 2025.3.6.1, 20 on 2025.2.6.3/2025.1.7.2/2024.3.7.1, 6 on 2024.2.6, 4 on 2024.1.7/2023.3.8 and 0 on 2023.2.8 (warnings only). Every version had one compatibility warning about historical package names and no compatibility problem. A Problems status was caused only by internal API; scheduled-for-removal and deprecated usages counted as warnings only.
-- Commit `5a7ad5e` on 2026-10-09: `ActionsBundle`/`IdeBundle` were replaced with plugin-owned English/Chinese keys, guarded by `check_i18n_keys.py`; IU-262 internal API went from 32 to 23, IU-232 remained 0. The remaining 23 (`CharsetToolkit` 14, `SLRUCache` 4, `FileChooserFactoryImpl` 2, `AbstractVcs` overrides 2, `ChangesUtil` 1) were cleared before releasing `262.0.4` and uploading to Marketplace.
+- 插件页：<https://plugins.jetbrains.com/plugin/34911-opencvs>（数字 id `34911`，xmlId `io.github.jieyuexing.cvs`）。审核状态可只读查询 `https://plugins.jetbrains.com/api/plugins/34911` 与 `/api/plugins/34911/updates`（未批准的版本不在公开列表中）。
+- 2026-10-09：用户首次网页上传 `262.0.3`（update id `1190253`，`approve=false`）。同日审核回信（工单 #9241280）：Plugin Verifier 报告 Internal API 使用，要求移除后重新上传；未对名称提出异议。本地 `verifyPlugin` 对 IU-262 报告 32 处（`CharsetToolkit`、`ActionsBundle`/`IdeBundle`、`SLRUCache`、`FileChooserFactoryImpl`、`ChangesUtil`、`AbstractVcs.filterUniqueRoots`/`getCustomConvertor` 覆写），IU-232 为 0。
+- 上传时插件的 Source code URL 字段为空，需在页面设置中补为 `https://github.com/jieyuexing/intellij-cvs-plugin`（准则 3.3）。
+- 2026-10-09：用户上传 `262.0.4`（update `1190288`，工单 #9241812）；3 分钟后自动退回，理由仍是 Internal API（剩余 `AbstractVcs` 两处覆写）。已起草回复，请求公开接口指导或例外。
+- 262.0.4（update `1190288`）的 Marketplace 验证结果（Verifier 1.410）：IU-232/233/241/242/243/251/252 共 7 个版本均为 WARNINGS（internal API 0，不阻断）；IU-253.33813.55 与 IU-261.27258.48 为 PROBLEMS，各 3 处；IU-262.10968.63 为 PROBLEMS，2 处。剩余全部是 `CvsVcs2` 对 `AbstractVcs` 的覆写：`getCustomConvertor()`、`filterUniqueRoots(List, Function)`；253/261 另加 `isVersionedDirectory(VirtualFile)`，在 262 中已不再标为 Internal。IDE 实机运行（IDE_PERFORMANCE，IU-262.10968.63）为 OK。
+- 2026-10-09：`262.0.5` 先发布到 GitHub 渠道，用户在本机 IDEA 打开两个本地大型 CVS 工作副本快速试用（VCS 映射展开、Changes 列表、diff）反馈正常后，由协调者用 `release.py marketplace` 上传（update `1190327`）。本地 Plugin Verifier 在 IU-232/243/253/261/262 上 internal API 与兼容性问题均为 0；Marketplace 的检查结果见下方查询方法。
+- 2026-10-10：`262.0.6`（读超时后不再永久卡住、默认超时 300 秒）由协调者依次运行 `release.py prepare`、`publish`、`marketplace`：GitHub Release 与 raw XML 均校验一致；Marketplace 上传为 update `1191080`，提交时 `approve=false`，等待审核。未先在本机 IDEA 试用。
+- 2026-10-11：`262.0.6` 已审核通过并上架。`262.0.7`（内容哈希缓存、普通更新按上传量分批）发版前先把本地构建装入本机 IDEA 2026.2 冒烟：一个本地大型文档目录整体更新分 16 批跑完，时间戳漂移文件 2068→25（余下为内容确有不同的文件）；随后由协调者依次运行 `release.py prepare`、`publish`、`marketplace`：GitHub Release 与 raw XML 均校验一致；Marketplace 上传为 update `1191344`，提交时 `approve=false`，等待审核。`test_release.py` 要求任务目录权限为 0700，否则签名用例报错。
+- 2026-10-12：`262.0.8`（`CvsRootChecker.isRoot` 不再把受管子目录当根；扫描时收敛父目录已归 CVS 的冗余子目录映射并记入映射历史）修复 262.0.5 起两个本地工作副本分别累积的 800 条、127 条子目录映射。按用户指示未先在本机 IDEA 冒烟，由协调者依次运行 `release.py prepare`、`publish`、`marketplace`：GitHub Release 与 raw XML 均校验一致；Marketplace 上传为 update `1191906`，提交时 `approve=false`，等待审核。污染项目的实机收敛验收待装入本机 IDEA 后完成。
+- 2026-11-24：`262.0.9`（`FileReadOnlyHandler` 改回 `NioFiles.setReadOnly`，修复 2026.2 上删除或覆盖本地只读文件时更新中断，issue #1）。发版前 Windows CI（`.github/workflows/windows-tests.yml`）上 `readonly_handler_test` 通过；未在本机 IDEA 冒烟。`prepare` 首次因 `git ls-remote` 连接被断失败，换回执名重跑通过；`publish` 推送版本提交与 tag 后，`gh release create` 上传 zip 遇 HTTP 408，gh 已删掉草稿。按「失败与人工恢复」第 2、3 步：确认 Release 不存在后人工创建并上传，下载核对 SHA-256 与回执一致，再按精确 SHA 推送 XML 提交；raw XML 约 7 分钟后（CDN `max-age=300`）逐字节一致。用户授权后上传 Marketplace（update `1227693`，提交时 `approve=false`，等待审核）：`marketplace` 要求 HEAD 正是 XML 提交，而发版记录提交已推送在其后，故临时 `git reset --keep <XML 提交>` 上传后再 `git merge --ff-only origin/main` 回到远端头；入口需 `JAVA_HOME` 指向 JBR 25，JDK 8 下 `verifyPluginSignature` 报 Gradle 需 JVM 17。
+- 2026-12-03：`262.0.10`（更新进度处理器不再把重复扫描到的文件算两次，交给 IDE 的进度限制在 [0, 1]，修复 2026.2 上更新时抛 `IllegalArgumentException`，issue #2）。发版前 `progress_overshoot_test` 在本机与 Windows CI 通过，CI 整体仍因 `change_scope_test`、`root_discovery_lifecycle_test`、`root_mappings_test` 三条既有失败为红；未在本机 IDEA 冒烟。`prepare`、`publish` 各一次通过，GitHub Release 的 zip SHA-256 与 raw XML 均核对一致。用户授权后同日用 `release.py marketplace` 上传 Marketplace（`publishPlugin` 成功，等待审核；公开接口不列未批准版本，update id 未取）：仍需临时 `git reset --keep <XML 提交>`，传完 `git merge --ff-only origin/main`。
+- 2026-12-03：`262.0.11`（安装范围扩到 263.*，2026.3 上对 `com.intellij.platform.vcs` 为可选依赖；修复 `getMergeProvider()` 空值判断写反导致冲突文件无法打开合并对话框；描述与更新说明只用英文）。按 2026.2.1 基线编译（含 `instrumentCode`，23 个 `.form` 类已织入，Java 17 字节码）。发版前：Plugin Verifier 1.411 对 2026.2.1 与本机 2026.3.1 RC 均为 0 兼容性问题；2026.2.1 隔离沙箱里插件加载、可选依赖按规则排除、配置与合并对话框能打开；PR #3 的 Linux（2026.2.1、2026.3）与 Windows CI 全绿。`prepare` 前两次因经本机代理的 SSH `ls-remote` 间歇断开失败，第三次通过；`publish` 推送版本提交与 tag、建 Release 后，在核对公开资产时 TLS 断开退出；按「失败与人工恢复」第 3 步只读核对 main/tag 指向版本提交、下载 zip 的 SHA-256 与回执一致后，按精确 SHA 推送 XML 提交，raw XML 第二次读取逐字节一致。随后 `release.py marketplace` 上传成功（`publishPlugin` 成功；2026-12-07 查公开接口 `/api/plugins/34911/updates` 确认 `262.0.10` 与 `262.0.11` 均已 `approve=true` 上架）。
+- 2026-12-07：`262.0.12`（合入 `1d7b720`、`6a3f2c8`、`a18caf8`、`f08baa4` 四项大仓同步与空目录修剪减负改动，未改 IntelliJ Platform API 调用；版本提交 `ebdaf32`，XML 提交 `33bac7b`）。发版前本机 JBR 25 通过 `check_i18n_keys.py`、`check_rust_roadmap.py`、`test_release.py`、`sync_quick_wins_test.py`（10/10）、`upload_batch_command_test.py`、`upload_batch_planner_test.py`、`plugin_dependencies_test.py`、`progress_overshoot_test.py` 与 `buildPlugin`（按 2026.2.1 基线）；未在真实大 CVS 仓实测前后耗时，也未重跑本地 Plugin Verifier（交 GitHub CI 与 Marketplace Verifier 核验）。`prepare` 一次通过（签名 ZIP SHA-256 `31fba046ef599b857ed4a077f070f13bec6a69010f514b7323b81523b1c0901d`）；`publish` 原子推送版本提交与 tag 后在 `gh release create` 遇 `api.github.com/graphql: EOF` 停止，按「失败与人工恢复」第 2–3 步只读确认 `release not found` 后人工建 Release 并上传原签名 ZIP、下载校验 SHA-256 一致、按精确 SHA 推送 XML 提交，raw XML 首次读取即逐字节一致。随后在 XML 提交上执行 `release.py marketplace --first-upload-completed` 上传成功（`publishPlugin` 成功，等待审核），并修正 GitHub 仓简介为 `2023.2–2026.3`。
+- 2026-12-20：`262.0.13`（收入 issue #4 外部 fork 的两块改动并署贡献者为共同作者：各 Action 声明 `ActionUpdateThread`；`LogInformation` 标签按 revision 建索引、`CvsFileRevisionImpl` 缓存分支与版本号；版本提交 `2b84451`，XML 提交 `0be81fd`）。发版前：`b48320f` 的 Linux 与 Windows CI 全绿；本机 JBR 25 通过 `check_i18n_keys.py`、23 个 `*_test.py`（两个等价性测试传本机 2026.3.2 为对照）与 `test_release.py`；本机 IDEA 2026.3.2 隔离沙箱用 `idea ideScript` 自动冒烟，与 262.0.12 对照：右键与 VCS 菜单的 CVS 项 0 个在 EDT 计算、“requested on EDT” 报错 80 → 0、变灰菜单项 16 个恢复、Work Offline 重新显示，`Hello.txt` 8 个修订的标签与分支两版逐字一致。未重跑本地 Plugin Verifier，未测远程 pserver/ssh。`prepare`、`publish` 各一次通过（签名 ZIP SHA-256 `4905321a9e36fdb3c95a2e389c6f533058c25667c9fb7603304f20ba8a52ce60`），raw XML 校验一致；随后在 XML 提交上执行 `release.py marketplace --first-upload-completed` 上传成功（`publishPlugin` 成功）；同日约 2 小时后公开接口显示 `262.0.13` 已 `approve=true`（update `1239563`），`262.0.12` 也已 `approve=true`（update `1233299`）。
+- 查询方法（需要钥匙串中的 `jetbrains-marketplace-token`，令牌经管道传给 curl，不进入 argv）：`GET https://plugins.jetbrains.com/api/verifications/update/<updateId>?verificationType=INTELLIJ_COMPATIBILITY&verificationType=IDE_PERFORMANCE`，请求头 `Authorization: Bearer <token>`，返回每个 IDE 的 `resultType` 和 `verificationVerdict`。完整报告 `fullVerificationResultUrl` 会 301 跳转到 `https://downloads.marketplace.jetbrains.com/files/<pluginId>/<updateId>/verification/<ideVersion>/<verifier>/verifier.json`，该地址无需认证即可下载，internal API 明细在其中。
+- 262.0.3 的 Marketplace Compatibility verification（Verifier 1.410，仅 IntelliJ IDEA）：2026.2.3 的 IDE 实机运行为 Success；静态检查的 internal API 数量为 2026.2.3 32、2026.1.5 24、2025.3.6.1 24、2025.2.6.3/2025.1.7.2/2024.3.7.1 20、2024.2.6 6、2024.1.7/2023.3.8 4、2023.2.8 0（仅 Warnings）。每个版本都只有 1 条 compatibility warning（历史包名），没有 compatibility problem。状态为 Problems 仅由 internal API 引起，scheduled-for-removal 与 deprecated 只算 Warnings。
+- 2026-10-09 提交 `5a7ad5e`：`ActionsBundle`/`IdeBundle` 改为插件自有中英文 key，`check_i18n_keys.py` 防回退；IU-262 内部 API 32 → 23，IU-232 仍为 0。剩余 23 处（`CharsetToolkit` 14、`SLRUCache` 4、`FileChooserFactoryImpl` 2、`AbstractVcs` 覆写 2、`ChangesUtil` 1）清零后发 `262.0.4`，再上传 Marketplace。
 
-### Outstanding items for 2026.3 support
+### 2026.3 支持的未完成事项
 
-- Plugin Verifier has not been run against the final 2026.3 (263.7307.*), and the plugin has not been installed there; earlier 2026.3-side checks and sandbox verification used the local 2026.3.1 RC (263.8311.100). CI only builds and runs offline tests against the final 2026.3.
-- Windows real-install smoke has not been done; it will be done as needed after the maintainer installs IDEA on the Windows machine.
+- 正式版 2026.3（263.7307.*）上没有跑过 Plugin Verifier，也没有实机装过；此前 2026.3 侧的核对与沙箱验证都用本机 2026.3.1 RC（263.8311.100）。CI 只按正式版 2026.3 编译并跑离线测试。
+- Windows 实机装包冒烟未做，等维护者的 Windows 机器装上 IDEA 后按需做。
 
-Marketplace screenshots: the maintainer has uploaded 6 images to the plugin page (project tree and local changes, file history, annotate, compare with repository version, configure CVS root, CVS menu), all from a self-made example repository with no real project information.
+Marketplace 截图：维护者已在插件页上传 6 张（项目树与本地变更、文件历史、注解、与仓库版本比较、配置 CVS 根、CVS 菜单），均取自自建示例仓库，不含真实项目信息。
 
-### Subsequent Marketplace updates (separate authorization)
+### 后续 Marketplace 更新（另行授权）
 
-The user enters the token personally to avoid putting it on the shell command line or in history; the `-w` value is omitted below so macOS prompts for it (first confirm the default keychain is the login keychain):
+由用户自己写入 token，避免把 token 放在 shell 命令行或历史中；以下命令形态的 `-w` 省略值，由 macOS 提示输入（先确认默认钥匙串为登录钥匙串）：
 
 ```bash
 security add-generic-password -a intellij-cvs-plugin -s jetbrains-marketplace-token -w
 python3 -B scripts/release.py marketplace --first-upload-completed --receipt "$TMPDIR/prepare.json"
 ```
 
-The token can first be written in Keychain Access; do not use a `-w <token>` command containing the real token. The entry point checks clean main, the version/XML commit relationship, receipt/ZIP/XML hashes and signature, then reads `jetbrains-marketplace-token` from the login keychain and injects it only into the `publishPlugin` child process. The Gradle upload task does not rebuild or re-sign, and checks the ZIP SHA-256 again; a missing token fails clearly. An upload failure is not retried automatically; check server state on the web page first. `--first-upload-completed` is an explicit operator declaration about an existing web upload; it does not upload the first version for you.
+首次写入令牌可在 Keychain Access 中完成，勿使用含实际 token 的 `-w <token>` 命令。入口检查干净 main、版本/XML 提交关系、回执/ZIP/XML 哈希与签名，再从登录钥匙串读取 `jetbrains-marketplace-token`，只注入 `publishPlugin` 子进程。Gradle 上传任务不重新构建或签名，并再次核对 ZIP SHA-256；令牌缺失明确失败。上传失败不自动重试，先在网页核对服务端状态。`--first-upload-completed` 是操作者对既有网页上传的明确声明，不会替你上传第一版。
 
-Both channels use the same id, version and signed ZIP. It is recommended to release through the GitHub asset → update XML contract first, then submit the same version to Marketplace; the two channels may be temporarily out of sync during review, and the same-version asset must not be modified repeatedly to bypass review. A self-signed certificate does not automatically become an IDE trust root in the custom repository, so users may still need to inspect and trust the public certificate; successful signature verification does not prove installation/runtime acceptance.
+两个渠道使用同一个 id、相同版本及同一份签名 ZIP。建议先按 GitHub 资产→更新 XML 的合同发布，再提交同版本 Marketplace 审核；审核期间两个渠道可暂时不同步，不为绕过审核反复修改同版本资产。自签证书在自定义仓库不自动成为 IDE 信任根，用户可能仍需核对并信任公开证书；签名验证成功不证明安装/运行时验收。
 
-### Local verification entry points
+### 本地验证入口
 
 ```bash
 python3 -B scripts/test_release.py
 ./gradlew --no-daemon --console=plain verifyPlugin
-# When replacing the downloadable 2026.3 upper bound with a locally installed IDE:
+# 用本机已装 IDE 替代下载上界 2026.3 时显式传入：
 ./gradlew --no-daemon --console=plain verifyPlugin -PverifyLocalIde="$HOME/Applications/IntelliJ IDEA.app"
 ```
 
-Verifier checks `IU-2026.3` by default (`-PverifyLocalIde=<IDE dir>` switches to the specified local IDE), `IU-2023.2.8`, and intermediate versions `IU-2024.3.6`, `IU-2025.3.6.1` (override with `-Pverifier253Path`) and `IU-2026.1.5` (override with `-Pverifier261Path`); add `-PverifyCrossProduct=true` to also investigate WebStorm 2026.2. The offline `verifier-cli` can also check already cached targets directly without triggering downloads of uncached targets. When targets are cached, add `--offline` to avoid remote metadata TLS failures; still distinguish unresolved dependencies from a completed scan. Do not delete targets to bypass errors. The report must distinguish compatibility problems, internal API, deprecated/experimental usages and environment errors. Detailed results are held by the execution record for the round.
+Verifier 默认核对 `IU-2026.3`（传 `-PverifyLocalIde=<IDE 目录>` 时改用指定本地 IDE）、`IU-2023.2.8` 与中间版本 `IU-2024.3.6`、`IU-2025.3.6.1`（可传 `-Pverifier253Path`）、`IU-2026.1.5`（可传 `-Pverifier261Path`）；
+加 `-PverifyCrossProduct=true` 同时调查 WebStorm 2026.2。也可直接用离线 `verifier-cli` 单独核对已缓存目录，避免触发未缓存目标下载。目标已缓存时可加 `--offline`，
+避免远端元数据 TLS 故障；仍须区分依赖无法解析和完成扫描。不删除目标绕过错误。报告须区分 compatibility problems、internal API、deprecated/experimental 与环境错误。详细结果由本轮执行记录持有。
 
-Sources: [plugin signing](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html), [publishing plugins](https://plugins.jetbrains.com/docs/intellij/publishing-plugin.html), [Marketplace approval guidelines](https://plugins.jetbrains.com/docs/marketplace/approval-guidelines.html).
+来源：[签名文档](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)、[发布文档](https://plugins.jetbrains.com/docs/intellij/publishing-plugin.html)、[审核准则](https://plugins.jetbrains.com/docs/marketplace/approval-guidelines.html)。
 
-## 2026-10-09: expanded compatibility investigation
 
-The original descriptor had 0 compatibility problems on IU-232.10335.12, IU-243.26574.91, IU-262.10968.63 and WS-262.8665.259; internal API counts were 0, 20, 23 and 23 respectively, plus one historical package-name warning on each target. The first online run failed because of a remote metadata TLS handshake failure; after caching targets, `verifyPlugin --offline -PverifyCrossProduct=true` completed the scan, with exit 1 caused by internal API.
+### 2026-10-09：扩大兼容性调查
 
-This did not reproduce the compatibility problems claimed on the Marketplace page, nor did it prove that all declared products are compatible. Therefore no IDEA/Java dependency is added without a behavioral need, and the install product range is not narrowed; we wait for concrete IDE builds and issue entries from the page before reproducing precisely. The original reports are held by that round's task RECORD.
+原描述符在 IU-232.10335.12、IU-243.26574.91、IU-262.10968.63、
+WS-262.8665.259 上的 compatibility problems 均为 0；Internal API 分别为
+0、20、23、23，每个目标另有 1 条历史包名 warning。首次在线执行因远端元数据
+TLS 握手失败；缓存目标后 `verifyPlugin --offline -PverifyCrossProduct=true`
+完成扫描，exit 1 的原因是 Internal API。
+
+这没有复现 Marketplace 页面所称的兼容性问题，也没有证明所有声明产品均兼容。
+因此暂不增加无行为需要的 IDEA/Java 依赖，不缩窄安装产品；待取得页面的具体
+IDE build 与问题条目再精确复现。原始报告由本轮任务 RECORD 持有。

@@ -259,7 +259,7 @@ public final class LogInformation {
 			createSymNames();
 		}
 		final List<SymbolicName> names = symbolicNamesByRevision.get(revNumber);
-		return names == null ? Collections.emptyList() : names;
+		return names == null ? Collections.emptyList() : Collections.unmodifiableList(names);
 	}
 
 	/** Search the symbolic names by name of tag (symbolic name). If not found, return null.

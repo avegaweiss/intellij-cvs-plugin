@@ -38,10 +38,10 @@ public class CvsFileRevisionImpl extends CvsFileContent implements CvsFileRevisi
 
   private final Revision myCvsRevision;
   private final LogInformation myLogInformation;
-  private VcsRevisionNumber myRevisionNumber;
+  private final VcsRevisionNumber myRevisionNumber;
   private Collection<String> myTags;
   private Collection<String> myBranches;
-  private Collection<String> myBranchNames;
+  private String myBranchName;
 
   public CvsFileRevisionImpl(Revision cvsRevision, File file, LogInformation logInfo,
                              CvsEnvironment cvsRoot, Project project) {
@@ -162,11 +162,11 @@ public class CvsFileRevisionImpl extends CvsFileContent implements CvsFileRevisi
   @Override
   @NotNull
   public VcsRevisionNumber getRevisionNumber() {
-    if (myRevisionNumber == null) {
-      final CvsRevisionNumber number = myComparableCvsRevisionOnOperation.getRevision();
-      myRevisionNumber = number == null ? VcsRevisionNumber.NULL : number;
+    if (myRevisionNumber != null) {
+      return myRevisionNumber;
     }
-    return myRevisionNumber;
+    final CvsRevisionNumber number = myComparableCvsRevisionOnOperation.getRevision();
+    return number == null ? VcsRevisionNumber.NULL : number;
   }
 
   @Override
@@ -185,9 +185,9 @@ public class CvsFileRevisionImpl extends CvsFileContent implements CvsFileRevisi
 
   @Override
   public String getBranchName() {
-    if (myBranchNames == null) {
-      myBranchNames = getBranchList(false);
+    if (myBranchName == null) {
+      myBranchName = StringUtil.join(getBranchList(false), ", ");
     }
-    return StringUtil.join(myBranchNames, ", ");
+    return myBranchName;
   }
 }

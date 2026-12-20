@@ -70,5 +70,4 @@ public class MergeAction extends AnAction {
   public @NotNull ActionUpdateThread getActionUpdateThread() {
     return ActionUpdateThread.BGT;
   }
-
 }

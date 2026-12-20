@@ -79,7 +79,6 @@ dependencies {
             bundledModule("intellij.platform.vcs.shared")
         } else {
             bundledModule("intellij.platform.vcs.impl")
-            bundledModule("intellij.platform.vcs.impl.shared")
         }
         bundledModule("intellij.platform.vcs.impl.lang")
         bundledLibrary("lib/intellij.libraries.microba.jar")
@@ -124,13 +123,10 @@ intellijPlatform {
         name = "OpenCVS"
         version = providers.gradleProperty("pluginVersion")
         changeNotes = """
-            <p><b>262.0.13</b> — File history performance and action update-thread compliance:</p>
+            <p><b>262.0.13</b> — Action update thread and history performance (contributed by @avegaweiss, <a href="https://github.com/jieyuexing/intellij-cvs-plugin/issues/4">#4</a>):</p>
             <ul>
-              <li>File History: show revisions incrementally as the CVS log is parsed instead of waiting for the full result, reducing perceived freezes on large repositories.</li>
-              <li>File History: avoid blocking VFS refreshes and run the log query quietly/non-modally; cache revision metadata to reduce UI work when rendering the history table.</li>
-              <li>Log parsing: index symbolic names by revision to avoid repeated linear scans for files with many revisions/tags.</li>
-              <li>Actions: declare background update thread for CVS actions to prevent "VCS_VIRTUAL_FILES is requested on EDT" errors on newer IntelliJ platform builds.</li>
-              <li>Repository history: open "Browse Changes" in a plugin-owned table with visible, resizable column headers, with changes shown in the lower details pane.</li>
+              <li>Declare the update thread for CVS actions, fixing "VCS_VIRTUAL_FILES is requested on EDT" errors on IntelliJ IDEA 2026.3 and re-enabling CVS menu items (Check Out, Create Branch/Tag, Edit and Watch, Work Offline) that were greyed out or hidden there.</li>
+              <li>Index symbolic names by revision in <code>LogInformation</code> and cache revision branch data, avoiding repeated scans for files with many revisions and tags.</li>
             </ul>
             <p><b>262.0.12</b> — Reduce overhead during large-repository updates and empty-directory pruning:</p>
             <ul>
